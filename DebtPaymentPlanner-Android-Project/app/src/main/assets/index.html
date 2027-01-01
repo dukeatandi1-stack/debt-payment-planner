@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6b57">
+<title>Debt Payment Planner</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#edf2f0;--card:#fff;--soft:#f4f7f5;--ink:#12221d;--muted:#54665f;--line:#d5dfdb;
+  --pay:#0b6b57;--pay-soft:#e1f2ed;--on-pay:#fff;
+  --save:#33509c;--save-soft:#e8eefc;
+  --warn:#7d4a00;--warn-bg:#fdebc6;
+  --bad:#a32a2a;--bad-bg:#fae6e6;
+  --display:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0e1513;--card:#18221f;--soft:#1f2c28;--ink:#e6efeb;--muted:#9bada7;--line:#2c3a36;
+    --pay:#5ccbac;--pay-soft:#17352c;--on-pay:#05241c;
+    --save:#9ab2f2;--save-soft:#1d2842;
+    --warn:#f2bd62;--warn-bg:#3a2b0e;
+    --bad:#f29494;--bad-bg:#3b1d1d;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0e1513;--card:#18221f;--soft:#1f2c28;--ink:#e6efeb;--muted:#9bada7;--line:#2c3a36;
+  --pay:#5ccbac;--pay-soft:#17352c;--on-pay:#05241c;
+  --save:#9ab2f2;--save-soft:#1d2842;
+  --warn:#f2bd62;--warn-bg:#3a2b0e;
+  --bad:#f29494;--bad-bg:#3b1d1d;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.45 var(--body);font-variant-numeric:tabular-nums;
+  padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.app{max-width:740px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{
+  width:38px;height:38px;border-radius:11px;background:var(--pay);color:var(--on-pay);
+  display:grid;place-items:center;font:700 18px var(--display);flex:none;
+}
+.brand h1{font:700 19px/1.15 var(--display);margin:0}
+.brand p{font-size:13px;color:var(--muted);margin:1px 0 0}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+.select-pill,.icon-btn{
+  font:600 13px var(--body);color:var(--ink);background:var(--card);
+  border:1px solid var(--line);border-radius:99px;padding:7px 12px;cursor:pointer;width:auto;flex:none;
+}
+.icon-btn:hover,.select-pill:hover{border-color:var(--pay)}
+
+.tabs{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;
+}
+.tab{
+  font:600 14px var(--body);border:0;border-radius:10px;padding:10px 8px;
+  background:transparent;color:var(--muted);cursor:pointer;transition:background .15s,color .15s;
+}
+.tab.active{background:var(--pay);color:var(--on-pay)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font:700 17px/1.25 var(--display);margin:0 0 8px}
+.card h3{font:600 15px/1.3 var(--display);margin:0 0 6px}
+.muted{color:var(--muted);font-size:13px}
+.small{font-size:12px}
+.big{font:700 32px/1.1 var(--display);margin:2px 0 0}
+
+.hero-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:560px){.hero-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.kpi .label{font-size:12px;color:var(--muted);margin:0}
+.kpi .val{font:700 18px/1.25 var(--display);margin:3px 0 0;word-break:break-word}
+.kpi.primary{background:var(--pay-soft);border-color:transparent}
+.kpi.primary .val{color:var(--pay)}
+
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 0}
+.bar i{display:block;height:100%;width:0;background:var(--pay);transition:width .25s ease}
+.bar.save i{background:var(--save)}
+
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.row-nowrap{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stack{display:grid;gap:12px}
+
+.chip{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;
+  font-size:12px;font-weight:600;border:1px solid var(--line);color:var(--ink);background:var(--soft);
+}
+.chip.ok{background:var(--pay-soft);border-color:transparent;color:var(--pay)}
+.chip.warn{background:var(--warn-bg);border-color:transparent;color:var(--warn)}
+.chip.bad{background:var(--bad-bg);border-color:transparent;color:var(--bad)}
+.chip.save{background:var(--save-soft);border-color:transparent;color:var(--save)}
+
+label{display:block;font-size:13px;font-weight:500;color:var(--muted);margin:0 0 4px}
+input,select,textarea{
+  font:inherit;width:100%;min-width:0;padding:10px 12px;
+  border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);
+}
+input[type=range]{padding:0;background:transparent;border:0;accent-color:var(--pay);height:26px}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{
+  outline:2px solid var(--pay);outline-offset:2px;
+}
+
+.form-grid{display:grid;gap:10px;grid-template-columns:1fr}
+@media (min-width:520px){.form-grid.two{grid-template-columns:1fr 1fr}}
+@media (min-width:600px){.form-grid.three{grid-template-columns:repeat(3,1fr)}}
+
+.btn{
+  font:600 14px var(--body);padding:11px 14px;border-radius:10px;border:0;
+  background:var(--pay);color:var(--on-pay);cursor:pointer;display:inline-flex;
+  align-items:center;justify-content:center;gap:6px;
+}
+.btn.full{width:100%}
+.btn.secondary{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--bad-bg);color:var(--bad);border:1px solid transparent}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:default}
+
+.freq-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.freq-pill{
+  font:600 12px var(--body);padding:6px 12px;border-radius:99px;
+  border:1px solid var(--line);background:var(--soft);color:var(--muted);cursor:pointer;
+}
+.freq-pill.active{background:var(--pay);border-color:var(--pay);color:var(--on-pay)}
+
+.strategy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+@media (min-width:560px){.strategy-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.strat{
+  text-align:left;padding:10px 11px;border-radius:12px;border:1px solid var(--line);
+  background:var(--soft);color:var(--ink);cursor:pointer;display:grid;gap:3px;
+}
+.strat strong{font:700 13px var(--display)}
+.strat span{font-size:12px;color:var(--muted);line-height:1.3}
+.strat.active{background:var(--pay-soft);border-color:var(--pay)}
+.strat.active strong{color:var(--pay)}
+
+.debt-item{
+  background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:13px;display:grid;gap:8px;
+}
+.debt-item.cleared{opacity:.78}
+.debt-meta{display:flex;flex-wrap:wrap;gap:6px}
+.debt-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.creditor-box{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  background:var(--card);border:1px dashed var(--line);border-radius:9px;padding:7px 10px;font-size:12px;
+}
+
+.notice{padding:10px 12px;border-radius:10px;font-size:13px;background:var(--warn-bg);color:var(--warn)}
+.notice.ok{background:var(--pay-soft);color:var(--pay)}
+.notice.bad{background:var(--bad-bg);color:var(--bad)}
+
+.whatif-box{
+  background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;
+}
+.whatif-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:520px){.whatif-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.chart-wrap{width:100%;margin-top:8px}
+.chart-wrap svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:5px;vertical-align:middle}
+
+.table-scroll{overflow-x:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:460px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:var(--soft);color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;white-space:nowrap}
+.compare-table{min-width:0}
+
+.pay-list{list-style:none;margin:0;padding:0}
+.pay-list li{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:10px 0;border-top:1px solid var(--line);
+}
+.pay-list li:first-child{border-top:0;padding-top:2px}
+
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(10,18,15,.55);display:grid;place-items:center;
+  padding:16px;z-index:50;
+}
+.modal{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;
+  width:100%;max-width:460px;max-height:92vh;overflow-y:auto;display:grid;gap:12px;
+}
+
+.pin-overlay{
+  position:fixed;inset:0;background:var(--bg);z-index:100;display:grid;place-items:center;padding:20px;
+}
+.pin-card{
+  background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px 20px;
+  width:100%;max-width:320px;display:grid;gap:14px;text-align:center;
+}
+.pin-dots{display:flex;justify-content:center;gap:12px;margin:4px 0}
+.pin-dot{
+  width:14px;height:14px;border-radius:99px;border:2px solid var(--line);background:transparent;
+}
+.pin-dot.filled{background:var(--pay);border-color:var(--pay)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keypad button{
+  font:700 20px var(--display);padding:14px;border-radius:12px;border:1px solid var(--line);
+  background:var(--soft);color:var(--ink);cursor:pointer;
+}
+.keypad button:active{background:var(--pay-soft)}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--ink);color:var(--card);padding:10px 16px;border-radius:99px;
+  font:600 13px var(--body);z-index:120;max-width:calc(100vw - 32px);text-align:center;
+  box-shadow:0 6px 20px rgba(0,0,0,.22);
+}
+
+@media print{
+  .tabs,.top-actions,#noPrintEntry,#backupCard,#pinCard,.debt-actions,.btn,.whatif-box{display:none!important}
+  body{background:#fff;color:#000}
+  .card{border:1px solid #ccc;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<!-- PIN Lock Screen -->
+<div class="pin-overlay" id="pinOverlay" hidden>
+  <div class="pin-card">
+    <div class="brand-mark" style="margin:0 auto" aria-hidden="true">D</div>
+    <div>
+      <h2 style="margin:0;font:700 20px var(--display)">Enter your PIN</h2>
+      <p class="muted" id="pinMsg" style="margin:4px 0 0">Unlock Debt Payment Planner</p>
+    </div>
+    <div class="pin-dots" id="pinDots" aria-hidden="true">
+      <i class="pin-dot"></i><i class="pin-dot"></i><i class="pin-dot"></i><i class="pin-dot"></i>
+    </div>
+    <div class="keypad" id="pinKeypad">
+      <button type="button" data-k="1">1</button>
+      <button type="button" data-k="2">2</button>
+      <button type="button" data-k="3">3</button>
+      <button type="button" data-k="4">4</button>
+      <button type="button" data-k="5">5</button>
+      <button type="button" data-k="6">6</button>
+      <button type="button" data-k="7">7</button>
+      <button type="button" data-k="8">8</button>
+      <button type="button" data-k="9">9</button>
+      <button type="button" data-k="clear" style="font-size:13px">Clear</button>
+      <button type="button" data-k="0">0</button>
+      <button type="button" data-k="back" style="font-size:14px">⌫</button>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="appRoot">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">D</div>
+      <div>
+        <h1>Debt Payment Planner</h1>
+        <p>Add debts, choose a strategy, track payoff</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <select id="currencySel" class="select-pill" aria-label="Currency">
+        <option value="KSh">KSh</option>
+        <option value="$">USD ($)</option>
+        <option value="€">EUR (€)</option>
+        <option value="£">GBP (£)</option>
+        <option value="UGX">UGX</option>
+        <option value="TZS">TZS</option>
+      </select>
+      <button type="button" id="lockNowBtn" class="icon-btn" hidden>Lock</button>
+      <button type="button" id="themeBtn" class="icon-btn" aria-label="Toggle dark mode">Theme</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="App views">
+    <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="plan">Plan</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="debts">Debts (<span id="debtCountTab">0</span>)</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="payments">Payments</button>
+  </nav>
+
+  <!-- Summary Banner (Always visible) -->
+  <section class="card">
+    <div class="row">
+      <div>
+        <p class="muted" style="margin:0">Total remaining debt</p>
+        <p class="big" id="totalLeft">KSh 0</p>
+      </div>
+      <span class="chip ok" id="progressChip">0% paid</span>
+    </div>
+    <div class="bar"><i id="overallBar"></i></div>
+    <p class="muted" id="overallNote" style="margin:6px 0 12px"></p>
+    <div class="hero-grid">
+      <div class="kpi primary">
+        <p class="label">Debt-free date</p>
+        <p class="val" id="kpiDate">—</p>
+      </div>
+      <div class="kpi">
+        <p class="label">Time left</p>
+        <p class="val" id="kpiMonths">—</p>
+      </div>
+      <div class="kpi">
+        <p class="label" id="kpiBudgetLabel">Monthly budget</p>
+        <p class="val" id="kpiBudget">—</p>
+      </div>
+      <div class="kpi">
+        <p class="label">Est. interest</p>
+        <p class="val" id="kpiInterest">—</p>
+      </div>
+    </div>
+    <p class="notice" id="minNotice" role="status" hidden style="margin-top:10px"></p>
+  </section>
+
+  <!-- TAB 1: PLAN -->
+  <div id="view-plan" class="stack">
+    <!-- This Month's Payment Checklist / Reminders -->
+    <section class="card" id="checklistCard">
+      <div class="row">
+        <div>
+          <h2 style="margin:0">This month's checklist</h2>
+          <p class="muted" id="checklistSub" style="margin:2px 0 0"></p>
+        </div>
+        <span class="chip ok" id="checklistChip">0 left</span>
+      </div>
+      <div id="checklistItems" class="stack" style="gap:8px;margin-top:12px"></div>
+    </section>
+
+    <!-- Build Your Payment Plan -->
+    <section class="card">
+      <div class="row">
+        <h2 style="margin:0">Build your payment plan</h2>
+        <button type="button" class="btn secondary sm" id="printBtn">Print plan</button>
+      </div>
+
+      <div style="margin-top:12px">
+        <label style="margin:0">Payment frequency</label>
+        <div class="freq-pills" role="radiogroup" aria-label="Payment frequency">
+          <button type="button" class="freq-pill active" data-freq="monthly">Monthly</button>
+          <button type="button" class="freq-pill" data-freq="biweekly">Bi-weekly</button>
+          <button type="button" class="freq-pill" data-freq="weekly">Weekly</button>
+          <button type="button" class="freq-pill" data-freq="daily">Daily</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="row-nowrap">
+          <label for="budgetInput" id="budgetLabel" style="margin:0">Total you can pay to debts each month</label>
+          <span class="muted small" id="minHint"></span>
+        </div>
+        <div class="form-grid two" style="margin-top:6px;align-items:center">
+          <input id="budgetInput" type="number" inputmode="decimal" min="0" step="any">
+          <input id="budgetRange" type="range" min="0" max="50000" step="250" aria-label="Budget slider">
+        </div>
+        <p class="muted small" id="freqEquivNote" style="margin:4px 0 0"></p>
+      </div>
+
+      <div style="margin-top:14px">
+        <label style="margin-bottom:2px">Payoff order strategy</label>
+        <div class="strategy-grid" role="radiogroup" aria-label="Payoff strategy">
+          <button type="button" class="strat" data-strat="due">
+            <strong>Due Date First</strong>
+            <span>Urgent deadlines cleared first</span>
+          </button>
+          <button type="button" class="strat" data-strat="snowball">
+            <strong>Snowball</strong>
+            <span>Smallest balance first for quick wins</span>
+          </button>
+          <button type="button" class="strat" data-strat="avalanche">
+            <strong>Avalanche</strong>
+            <span>Highest interest rate first to save money</span>
+          </button>
+          <button type="button" class="strat" data-strat="custom">
+            <strong>Custom Order</strong>
+            <span>Uses your manual order in Debts</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-grid two" style="margin-top:14px">
+        <div>
+          <label for="planStartInput">Plan start month</label>
+          <input id="planStartInput" type="month">
+        </div>
+        <div>
+          <label for="extraOnceInput">One-time lump sum now (optional)</label>
+          <input id="extraOnceInput" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+        </div>
+      </div>
+
+      <!-- What-If Extra Payment Simulator -->
+      <div class="whatif-box" style="margin-top:14px">
+        <div class="row-nowrap">
+          <strong style="font:700 14px var(--display)">What-if extra payment</strong>
+          <span class="chip ok" id="whatIfExtraLabel">+KSh 0/mo</span>
+        </div>
+        <input id="whatIfRange" type="range" min="0" max="10000" step="250" value="0" aria-label="Extra monthly payment what-if slider">
+        <div class="whatif-stats">
+          <div class="kpi" style="background:var(--card)">
+            <p class="label">New debt-free date</p>
+            <p class="val" id="whatIfDate" style="font-size:15px">—</p>
+          </div>
+          <div class="kpi" style="background:var(--card)">
+            <p class="label">Time saved</p>
+            <p class="val" id="whatIfSavedTime" style="font-size:15px">0 mos</p>
+          </div>
+          <div class="kpi" style="background:var(--card)">
+            <p class="label">Interest saved</p>
+            <p class="val" id="whatIfSavedInt" style="font-size:15px">KSh 0</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Income & Essential Bills Budget Helper -->
+    <section class="card">
+      <details id="incomeDetails">
+        <summary style="font:700 16px var(--display);cursor:pointer">Income &amp; budget helper</summary>
+        <p class="muted" style="margin:6px 0 12px">Enter your monthly take-home income and essential bills to see how much you can safely put toward debts and savings.</p>
+        <div class="form-grid three">
+          <div>
+            <label for="incMonthly">Monthly income</label>
+            <input id="incMonthly" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+          </div>
+          <div>
+            <label for="billRent">Rent / housing</label>
+            <input id="billRent" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+          </div>
+          <div>
+            <label for="billFood">Food &amp; groceries</label>
+            <input id="billFood" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+          </div>
+          <div>
+            <label for="billTransport">Transport</label>
+            <input id="billTransport" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+          </div>
+          <div>
+            <label for="billUtils">Utilities &amp; phone</label>
+            <input id="billUtils" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+          </div>
+          <div>
+            <label for="billOther">Other essentials</label>
+            <input id="billOther" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+          </div>
+        </div>
+        <div class="kpi primary" style="margin-top:12px">
+          <div class="row">
+            <div>
+              <p class="label">Available left after essentials</p>
+              <p class="val" id="incLeftover">KSh 0</p>
+            </div>
+            <div class="row" style="gap:6px">
+              <button type="button" class="btn sm" id="applyAllLeftBtn">Use all for debt</button>
+              <button type="button" class="btn secondary sm" id="applySplitBtn">90% debt / 10% save</button>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Strategy comparison</h2>
+      <p class="muted" style="margin:0">Compare how each payoff order affects your debt-free date and total interest using the same budget.</p>
+      <div class="table-scroll">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Strategy</th>
+              <th class="num">Debt-free</th>
+              <th class="num">Months</th>
+              <th class="num">Interest</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <h2 style="margin:0">Payoff projection</h2>
+        <span class="chip save" id="chartTag">Selected plan</span>
+      </div>
+      <div class="chart-wrap" id="chartWrap"></div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--pay)"></i>Remaining debt</span>
+        <span><i class="dot" style="background:var(--save)"></i>Projected savings</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Your debt payoff milestones</h2>
+      <div id="milestones" class="stack" style="gap:8px"></div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <h2 style="margin:0">Savings alongside your plan</h2>
+        <span class="chip save" id="saveGoalChip" hidden></span>
+      </div>
+      <div class="form-grid two" style="margin-top:10px">
+        <div>
+          <label for="saveNowInput">Save monthly while in debt</label>
+          <input id="saveNowInput" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+        <div>
+          <label for="saveAfterInput">Save monthly after debts clear</label>
+          <input id="saveAfterInput" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+        <div>
+          <label for="saveGoalInput">Savings goal</label>
+          <input id="saveGoalInput" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+        <div>
+          <label for="currentSavingsInput">Current savings balance</label>
+          <input id="currentSavingsInput" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+      </div>
+      <div class="bar save" style="margin-top:12px"><i id="saveGoalBar"></i></div>
+      <p class="muted" id="saveProjectionNote" style="margin-top:8px"></p>
+    </section>
+
+    <section class="card">
+      <details id="scheduleDetails">
+        <summary style="font:700 16px var(--display);cursor:pointer">Month-by-month payment schedule</summary>
+        <p class="muted" style="margin:6px 0 0">Shows the planned payment allocation for each month until debts reach zero (up to 120 months).</p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Focus debt</th>
+                <th class="num">Total paid</th>
+                <th class="num">Interest</th>
+                <th class="num">Ending balance</th>
+              </tr>
+            </thead>
+            <tbody id="scheduleBody"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <!-- TAB 2: DEBTS -->
+  <div id="view-debts" class="stack" hidden>
+    <section class="card">
+      <div class="row">
+        <div>
+          <h2 style="margin:0">Your debts</h2>
+          <p class="muted" style="margin:2px 0 0">Add every debt, optional due date, and payment reference details.</p>
+        </div>
+        <button type="button" class="btn" id="openAddDebtBtn">+ Add debt</button>
+      </div>
+      <div id="debtList" class="stack" style="margin-top:14px"></div>
+      <div id="noDebtsBox" class="notice ok" hidden style="margin-top:12px">
+        No debts added yet. Tap <strong>+ Add debt</strong> to create your payment plan.
+      </div>
+    </section>
+
+    <!-- PIN Lock Settings -->
+    <section class="card" id="pinCard">
+      <div class="row">
+        <div>
+          <h2 style="margin:0">Passcode lock</h2>
+          <p class="muted" id="pinStatusText" style="margin:2px 0 0">Optional 4-digit PIN to keep your balances private.</p>
+        </div>
+        <div class="row" style="gap:6px">
+          <button type="button" class="btn secondary sm" id="setPinBtn">Set PIN</button>
+          <button type="button" class="btn danger sm" id="removePinBtn" hidden>Remove PIN</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="backupCard">
+      <h2>Backup &amp; start options</h2>
+      <p class="muted" style="margin:0 0 12px">Data is stored automatically on this device. Export JSON for full backup or CSV for spreadsheets.</p>
+      <div class="row" style="justify-content:flex-start;gap:8px">
+        <button type="button" class="btn secondary sm" id="exportBtn">Export JSON</button>
+        <button type="button" class="btn secondary sm" id="exportCsvBtn">Export CSV</button>
+        <button type="button" class="btn secondary sm" id="importBtn">Import JSON</button>
+        <button type="button" class="btn secondary sm" id="loadSampleBtn">Load example</button>
+        <button type="button" class="btn danger sm" id="resetBtn">Start blank</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </section>
+  </div>
+
+  <!-- TAB 3: PAYMENTS -->
+  <div id="view-payments" class="stack" hidden>
+    <section class="card" id="noPrintEntry">
+      <h2>Record a payment or savings entry</h2>
+      <form id="paymentForm" class="stack" style="gap:10px" novalidate>
+        <div class="form-grid two">
+          <div>
+            <label for="payTarget">Applies to</label>
+            <select id="payTarget"></select>
+          </div>
+          <div>
+            <label for="payAmount">Amount</label>
+            <input id="payAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+          </div>
+        </div>
+        <div class="form-grid two">
+          <div>
+            <label for="payDate">Date</label>
+            <input id="payDate" type="date">
+          </div>
+          <div>
+            <label for="payNote">Note (optional)</label>
+            <input id="payNote" type="text" placeholder="e.g. M-Pesa transfer">
+          </div>
+        </div>
+        <button type="submit" class="btn full">Save entry</button>
+        <p class="muted" id="payStatus" role="status" style="margin:0"></p>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <h2 style="margin:0">Payment history</h2>
+        <div class="row" style="gap:8px">
+          <span class="muted" id="thisMonthPaid"></span>
+          <button type="button" class="btn secondary sm" id="exportCsvBtn2">CSV</button>
+        </div>
+      </div>
+      <ul class="pay-list" id="historyList" style="margin-top:8px"></ul>
+      <p class="muted" id="historyEmpty" style="margin:8px 0 0">Nothing recorded yet. Your payments and savings deposits will appear here.</p>
+    </section>
+  </div>
+</div>
+
+<!-- Add / Edit Debt Modal -->
+<div class="modal-backdrop" id="debtModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="debtModalTitle">
+    <div class="row">
+      <h2 id="debtModalTitle" style="margin:0">Add a debt</h2>
+      <button type="button" class="btn secondary sm" id="closeDebtModal">Close</button>
+    </div>
+    <form id="debtForm" class="stack" style="gap:10px" novalidate>
+      <input type="hidden" id="editDebtId">
+      <div>
+        <label for="dName">Debt name</label>
+        <input id="dName" type="text" placeholder="e.g. Rent arrears, Personal loan" required>
+      </div>
+      <div class="form-grid two">
+        <div>
+          <label for="dBalance">Starting balance</label>
+          <input id="dBalance" type="number" inputmode="decimal" min="0" step="any" placeholder="0" required>
+        </div>
+        <div>
+          <label for="dRate">Annual interest (% APR)</label>
+          <input id="dRate" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="0">
+        </div>
+      </div>
+      <div class="form-grid two">
+        <div>
+          <label for="dMin">Minimum monthly payment</label>
+          <input id="dMin" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+        </div>
+        <div>
+          <label for="dDue">Due date (optional)</label>
+          <input id="dDue" type="date">
+        </div>
+      </div>
+      <div class="form-grid two">
+        <div>
+          <label for="dCreditor">Creditor / contact (optional)</label>
+          <input id="dCreditor" type="text" placeholder="e.g. Landlord / Sacco name">
+        </div>
+        <div>
+          <label for="dRef">Paybill / till / account (optional)</label>
+          <input id="dRef" type="text" placeholder="e.g. Paybill 522522 · Acc 1234">
+        </div>
+      </div>
+      <p class="notice bad" id="debtFormErr" hidden style="margin:0"></p>
+      <div class="row" style="justify-content:flex-end;gap:8px">
+        <button type="button" class="btn secondary" id="cancelDebtBtn">Cancel</button>
+        <button type="submit" class="btn" id="saveDebtBtn">Save debt</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Export Modal (JSON or CSV) -->
+<div class="modal-backdrop" id="exportModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="row">
+      <h2 id="exportModalTitle" style="margin:0">Export backup</h2>
+      <button type="button" class="btn secondary sm" id="closeExportModal">Close</button>
+    </div>
+    <p class="muted" id="exportModalDesc" style="margin:0">Download your file or copy the text below.</p>
+    <textarea id="exportText" rows="8" readonly style="font-family:ui-monospace,monospace;font-size:12px"></textarea>
+    <div class="row" style="justify-content:flex-end;gap:8px">
+      <button type="button" class="btn secondary" id="copyExportBtn">Copy text</button>
+      <button type="button" class="btn" id="downloadExportBtn">Download file</button>
+    </div>
+  </div>
+</div>
+
+<!-- Set PIN Modal -->
+<div class="modal-backdrop" id="setPinModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setPinTitle">
+    <div class="row">
+      <h2 id="setPinTitle" style="margin:0">Set 4-digit PIN</h2>
+      <button type="button" class="btn secondary sm" id="closeSetPinModal">Close</button>
+    </div>
+    <form id="setPinForm" class="stack" style="gap:10px" novalidate>
+      <div>
+        <label for="newPin1">New 4-digit PIN</label>
+        <input id="newPin1" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••">
+      </div>
+      <div>
+        <label for="newPin2">Confirm 4-digit PIN</label>
+        <input id="newPin2" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••">
+      </div>
+      <p class="notice bad" id="setPinErr" hidden style="margin:0"></p>
+      <div class="row" style="justify-content:flex-end;gap:8px">
+        <button type="button" class="btn secondary" id="cancelSetPinBtn">Cancel</button>
+        <button type="submit" class="btn">Save PIN</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "debt_payment_planner_v2";
+  const LEGACY_KEY = "debt_payment_planner_v1";
+  const $ = id => document.getElementById(id);
+
+  const FREQ_MAP = {
+    monthly:  { label: "Monthly",   perMonth: 1,       unit: "month",    short: "mo" },
+    biweekly: { label: "Bi-weekly", perMonth: 26 / 12, unit: "2 weeks",  short: "2w" },
+    weekly:   { label: "Weekly",    perMonth: 52 / 12, unit: "week",     short: "wk" },
+    daily:    { label: "Daily",     perMonth: 30,      unit: "day",      short: "day" }
+  };
+
+  const pad = n => String(n).padStart(2, "0");
+  const todayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const thisMonthISO = () => todayISO().slice(0, 7);
+  const utc = iso => {
+    const [y, m, d] = String(iso).split("-").map(Number);
+    return Date.UTC(y, (m || 1) - 1, d || 1);
+  };
+  const addMonthsISO = (ym, offset) => {
+    const [y, m] = String(ym || thisMonthISO()).split("-").map(Number);
+    const d = new Date(Date.UTC(y, (m - 1) + offset, 1));
+    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
+  };
+  const monthLabel = ym => {
+    const [y, m] = String(ym).split("-").map(Number);
+    return new Date(Date.UTC(y, (m || 1) - 1, 1)).toLocaleDateString("en-GB", {
+      timeZone: "UTC", month: "short", year: "numeric"
+    });
+  };
+  const fullMonthLabel = ym => {
+    const [y, m] = String(ym).split("-").map(Number);
+    return new Date(Date.UTC(y, (m || 1) - 1, 1)).toLocaleDateString("en-GB", {
+      timeZone: "UTC", month: "long", year: "numeric"
+    });
+  };
+  const dateLabel = iso => new Date(utc(iso)).toLocaleDateString("en-GB", {
+    timeZone: "UTC", day: "numeric", month: "short", year: "numeric"
+  });
+  const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+
+  function defaultState() {
+    return {
+      currency: "KSh",
+      theme: "auto",
+      strategy: "due",
+      frequency: "monthly",
+      monthlyBudget: 0,
+      startMonth: thisMonthISO(),
+      lumpSum: 0,
+      whatIfExtra: 0,
+      pin: "",
+      budgetHelper: {
+        income: 0,
+        rent: 0,
+        food: 0,
+        transport: 0,
+        utils: 0,
+        other: 0
+      },
+      savings: {
+        baseBalance: 0,
+        saveWhileDebt: 0,
+        saveAfterDebt: 0,
+        goal: 0
+      },
+      debts: [],
+      payments: []
+    };
+  }
+
+  let state = loadState();
+  let activeTab = "plan";
+  let confirmDeleteDebtId = null;
+  let confirmDeletePayId = null;
+  let confirmReset = false;
+  let confirmTimers = {};
+  let toastTimer = null;
+  let pinBuffer = "";
+  let exportMeta = { filename: "backup.json", mime: "application/json" };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.debts)) return defaultState();
+      return {
+        ...defaultState(),
+        ...parsed,
+        budgetHelper: { ...defaultState().budgetHelper, ...(parsed.budgetHelper || {}) },
+        savings: { ...defaultState().savings, ...(parsed.savings || {}) },
+        debts: parsed.debts.map(d => ({ creditor: "", payRef: "", ...d })),
+        payments: Array.isArray(parsed.payments) ? parsed.payments : []
+      };
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      showToast("Storage is full; changes apply for this session.");
+    }
+  }
+
+  function fmt(n) {
+    const val = Math.round(Number(n) || 0);
+    const cur = state.currency || "KSh";
+    const loc = cur === "KSh" ? "en-KE" : "en-US";
+    const formatted = Math.abs(val).toLocaleString(loc);
+    const sign = val < 0 ? "-" : "";
+    return (cur.length === 1) ? `${sign}${cur}${formatted}` : `${sign}${cur} ${formatted}`;
+  }
+
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
+  }
+
+  function copyText(text, okMsg) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => {
+          fallbackCopy(text, okMsg);
+        });
+      } else {
+        fallbackCopy(text, okMsg);
+      }
+    } catch (e) {
+      showToast("Select and copy the text manually.");
+    }
+  }
+
+  function fallbackCopy(text, okMsg) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast(okMsg);
+    } catch (e) {
+      showToast("Copy failed; select manually.");
+    }
+    ta.remove();
+  }
+
+  function applyTheme() {
+    if (state.theme === "dark" || state.theme === "light") {
+      document.documentElement.setAttribute("data-theme", state.theme);
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+    $("themeBtn").textContent = state.theme === "dark" ? "Light" : state.theme === "light" ? "Auto" : "Dark";
+  }
+
+  // PIN Lock Handling
+  function showPinScreen() {
+    if (!state.pin) return;
+    pinBuffer = "";
+    updatePinDots();
+    $("pinMsg").textContent = "Unlock Debt Payment Planner";
+    $("pinOverlay").hidden = false;
+    $("appRoot").hidden = true;
+  }
+
+  function unlockApp() {
+    $("pinOverlay").hidden = true;
+    $("appRoot").hidden = false;
+    pinBuffer = "";
+    updatePinDots();
+  }
+
+  function updatePinDots() {
+    const dots = $("pinDots").querySelectorAll(".pin-dot");
+    dots.forEach((dot, i) => dot.classList.toggle("filled", i < pinBuffer.length));
+  }
+
+  $("pinKeypad").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-k]");
+    if (!btn) return;
+    const k = btn.dataset.k;
+    if (k === "clear") pinBuffer = "";
+    else if (k === "back") pinBuffer = pinBuffer.slice(0, -1);
+    else if (pinBuffer.length < 4) pinBuffer += k;
+    updatePinDots();
+
+    if (pinBuffer.length === 4) {
+      if (pinBuffer === state.pin) {
+        unlockApp();
+      } else {
+        $("pinMsg").textContent = "Incorrect PIN. Try again.";
+        setTimeout(() => { pinBuffer = ""; updatePinDots(); }, 250);
+      }
+    }
+  });
+
+  $("lockNowBtn").addEventListener("click", showPinScreen);
+
+  $("setPinBtn").addEventListener("click", () => {
+    $("setPinErr").hidden = true;
+    $("newPin1").value = "";
+    $("newPin2").value = "";
+    $("setPinModal").hidden = false;
+    $("newPin1").focus();
+  });
+  $("closeSetPinModal").addEventListener("click", () => { $("setPinModal").hidden = true; });
+  $("cancelSetPinBtn").addEventListener("click", () => { $("setPinModal").hidden = true; });
+  $("setPinModal").addEventListener("click", e => { if (e.target === $("setPinModal")) $("setPinModal").hidden = true; });
+
+  $("setPinForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const p1 = $("newPin1").value.trim();
+    const p2 = $("newPin2").value.trim();
+    const err = $("setPinErr");
+    if (!/^\d{4}$/.test(p1)) {
+      err.textContent = "PIN must be exactly 4 digits.";
+      err.hidden = false;
+      return;
+    }
+    if (p1 !== p2) {
+      err.textContent = "PINs do not match.";
+      err.hidden = false;
+      return;
+    }
+    state.pin = p1;
+    saveState();
+    $("setPinModal").hidden = true;
+    showToast("4-digit PIN lock enabled.");
+    render();
+  });
+
+  $("removePinBtn").addEventListener("click", () => {
+    state.pin = "";
+    saveState();
+    showToast("PIN lock removed.");
+    render();
+  });
+
+  // Core Calculations
+  function paidTowardDebt(debtId, monthPrefix) {
+    return state.payments.reduce((acc, p) => {
+      if (p.target !== debtId) return acc;
+      if (monthPrefix && !String(p.date).startsWith(monthPrefix)) return acc;
+      return acc + (Number(p.amount) || 0);
+    }, 0);
+  }
+
+  function totalSavingsAdjust(monthPrefix) {
+    let savedIn = 0, savedOut = 0;
+    for (const p of state.payments) {
+      if (monthPrefix && !String(p.date).startsWith(monthPrefix)) continue;
+      if (p.target === "__save_in__") savedIn += Number(p.amount) || 0;
+      if (p.target === "__save_out__") savedOut += Number(p.amount) || 0;
+    }
+    return { savedIn, savedOut, net: savedIn - savedOut };
+  }
+
+  function currentSavings() {
+    return Math.max(0, (Number(state.savings.baseBalance) || 0) + totalSavingsAdjust().net);
+  }
+
+  function getDebtSummaries() {
+    return state.debts.map((d, idx) => {
+      const start = Math.max(0, Number(d.startBalance) || 0);
+      const paid = paidTowardDebt(d.id);
+      const remaining = Math.max(0, start - paid);
+      return {
+        ...d,
+        index: idx,
+        start,
+        paid,
+        remaining,
+        apr: Math.max(0, Number(d.apr) || 0),
+        minPayment: Math.max(0, Number(d.minPayment) || 0)
+      };
+    });
+  }
+
+  function sortByStrategy(items, strategy) {
+    const arr = [...items];
+    if (strategy === "snowball") {
+      arr.sort((a, b) => a.remaining - b.remaining || b.apr - a.apr || a.index - b.index);
+    } else if (strategy === "avalanche") {
+      arr.sort((a, b) => b.apr - a.apr || a.remaining - b.remaining || a.index - b.index);
+    } else if (strategy === "due") {
+      arr.sort((a, b) => {
+        const da = a.dueDate ? utc(a.dueDate) : Number.MAX_SAFE_INTEGER;
+        const db = b.dueDate ? utc(b.dueDate) : Number.MAX_SAFE_INTEGER;
+        return da - db || b.apr - a.apr || a.remaining - b.remaining || a.index - b.index;
+      });
+    } else {
+      arr.sort((a, b) => a.index - b.index);
+    }
+    return arr;
+  }
+
+  function simulatePlan(strategy, overrideMonthlyBudget) {
+    const active = getDebtSummaries().filter(d => d.remaining > 0.005);
+    const ordered = sortByStrategy(active, strategy);
+    const budget = Math.max(0, Number(overrideMonthlyBudget ?? state.monthlyBudget) || 0);
+    const lump = Math.max(0, Number(state.lumpSum) || 0);
+    const saveNow = Math.max(0, Number(state.savings.saveWhileDebt) || 0);
+    const saveAfter = Math.max(0, Number(state.savings.saveAfterDebt) || 0);
+    const startBal = active.reduce((s, d) => s + d.remaining, 0);
+    const startSave = currentSavings();
+
+    const simDebts = ordered.map(d => ({
+      id: d.id,
+      name: d.name,
+      balance: d.remaining,
+      apr: d.apr,
+      minPayment: d.minPayment,
+      dueDate: d.dueDate,
+      clearedMonth: null,
+      clearedIndex: null,
+      interestPaid: 0
+    }));
+
+    if (lump > 0) {
+      let pool = lump;
+      for (const d of simDebts) {
+        if (pool <= 0) break;
+        const pay = Math.min(d.balance, pool);
+        d.balance -= pay;
+        pool -= pay;
+        if (d.balance <= 0.01) {
+          d.balance = 0;
+          d.clearedMonth = state.startMonth;
+          d.clearedIndex = 0;
+        }
+      }
+    }
+
+    const totalRemainingStart = simDebts.reduce((s, d) => s + d.balance, 0);
+    const schedule = [];
+    const points = [{ month: state.startMonth, debt: totalRemainingStart, savings: startSave }];
+    let totalInterest = 0;
+    let totalPaid = lump > 0 ? Math.min(lump, startBal) : 0;
+    let savingsBal = startSave;
+    const MAX_MONTHS = 120;
+    let stalled = totalRemainingStart > 0.01 && budget <= 0;
+
+    for (let m = 1; m <= MAX_MONTHS && simDebts.some(d => d.balance > 0.01); m++) {
+      const ym = addMonthsISO(state.startMonth, m - 1);
+      let monthInterest = 0;
+      let monthPaid = 0;
+      const beforeBal = simDebts.reduce((s, d) => s + d.balance, 0);
+
+      for (const d of simDebts) {
+        if (d.balance <= 0.01) continue;
+        const i = d.balance * (d.apr / 100 / 12);
+        d.balance += i;
+        d.interestPaid += i;
+        monthInterest += i;
+      }
+      totalInterest += monthInterest;
+
+      let available = budget;
+      let focusName = "";
+      for (const d of simDebts) {
+        if (d.balance <= 0.01) continue;
+        if (d.minPayment > 0 && available > 0) {
+          const pay = Math.min(d.balance, d.minPayment, available);
+          d.balance -= pay;
+          available -= pay;
+          monthPaid += pay;
+          if (d.balance <= 0.01) {
+            d.balance = 0;
+            if (!d.clearedMonth) { d.clearedMonth = ym; d.clearedIndex = m; }
+          }
+        }
+      }
+
+      for (const d of simDebts) {
+        if (d.balance <= 0.01) continue;
+        if (!focusName) focusName = d.name;
+        if (available <= 0.005) break;
+        const pay = Math.min(d.balance, available);
+        d.balance -= pay;
+        available -= pay;
+        monthPaid += pay;
+        if (d.balance <= 0.01) {
+          d.balance = 0;
+          if (!d.clearedMonth) { d.clearedMonth = ym; d.clearedIndex = m; }
+        }
+      }
+
+      totalPaid += monthPaid;
+      const endBal = simDebts.reduce((s, d) => s + d.balance, 0);
+      savingsBal += (endBal > 0.01 ? saveNow : saveAfter);
+
+      schedule.push({
+        month: ym,
+        focus: focusName || "Cleared",
+        paid: monthPaid,
+        interest: monthInterest,
+        endingBalance: endBal,
+        savings: savingsBal
+      });
+      points.push({ month: ym, debt: endBal, savings: savingsBal });
+
+      if (endBal >= beforeBal - 0.005 || monthPaid <= 0) {
+        stalled = true;
+        break;
+      }
+    }
+
+    const clearedAll = simDebts.every(d => d.balance <= 0.01);
+    const months = clearedAll ? schedule.length : null;
+    const debtFreeMonth = clearedAll
+      ? (schedule.length > 0 ? schedule[schedule.length - 1].month : state.startMonth)
+      : null;
+
+    const goal = Math.max(0, Number(state.savings.goal) || 0);
+    let goalMonth = startSave >= goal && goal > 0 ? state.startMonth : null;
+    let projSave = savingsBal;
+    let extraM = schedule.length;
+    if (!goalMonth && goal > 0) {
+      for (const pt of points) {
+        if (pt.savings >= goal) { goalMonth = pt.month; break; }
+      }
+    }
+    while (!goalMonth && goal > 0 && extraM < 120) {
+      extraM++;
+      const ym = addMonthsISO(state.startMonth, extraM - 1);
+      projSave += clearedAll ? saveAfter : saveNow;
+      if (projSave >= goal) { goalMonth = ym; break; }
+      if (saveAfter <= 0 && clearedAll) break;
+      if (saveNow <= 0 && !clearedAll) break;
+    }
+
+    return { strategy, budget, orderedDebts: simDebts, schedule, points, months, debtFreeMonth, totalInterest, totalPaid, clearedAll, stalled, goalMonth };
+  }
+
+  function budgetHelperLeftover() {
+    const b = state.budgetHelper || {};
+    const inc = Math.max(0, Number(b.income) || 0);
+    const expenses = (Number(b.rent) || 0) + (Number(b.food) || 0) + (Number(b.transport) || 0) + (Number(b.utils) || 0) + (Number(b.other) || 0);
+    return inc - expenses;
+  }
+
+  function renderChart(sim) {
+    const wrap = $("chartWrap");
+    const pts = sim.points;
+    if (!pts || pts.length < 2) {
+      wrap.innerHTML = `<p class="muted" style="margin:8px 0">Add a debt and a budget above 0 to see your payoff curve.</p>`;
+      return;
+    }
+
+    const W = 640, H = 220;
+    const padL = 64, padR = 16, padT = 18, padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const maxVal = Math.max(100, ...pts.map(p => Math.max(p.debt, p.savings)));
+    const niceMax = Math.ceil(maxVal / 1000) * 1000 || maxVal;
+    const xAt = i => padL + (i / (pts.length - 1)) * plotW;
+    const yAt = v => padT + plotH - (Math.max(0, v) / niceMax) * plotH;
+
+    const debtLine = pts.map((p, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(p.debt).toFixed(1)}`).join(" ");
+    const debtArea = `${debtLine} L${xAt(pts.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)} L${padL},${(padT + plotH).toFixed(1)} Z`;
+    const saveLine = pts.map((p, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(p.savings).toFixed(1)}`).join(" ");
+
+    let grid = "";
+    for (let t = 0; t <= 4; t++) {
+      const val = (niceMax * t) / 4;
+      const y = yAt(val);
+      const label = val >= 1000 ? `${Math.round(val / 1000)}k` : `${Math.round(val)}`;
+      grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-dasharray="3 3" />`;
+      grid += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="11">${state.currency.length === 1 ? state.currency : ""}${label}</text>`;
+    }
+
+    const labelStep = Math.max(1, Math.ceil((pts.length - 1) / 5));
+    let xLabels = "";
+    for (let i = 0; i < pts.length; i++) {
+      if (i === 0 || i === pts.length - 1 || i % labelStep === 0) {
+        xLabels += `<text x="${xAt(i).toFixed(1)}" y="${H - 10}" text-anchor="${i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle"}" fill="var(--muted)" font-size="11">${monthLabel(pts[i].month)}</text>`;
+      }
+    }
+
+    wrap.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Debt payoff and savings projection chart">
+        ${grid}
+        <path d="${debtArea}" fill="var(--pay)" opacity="0.14"></path>
+        <path d="${debtLine}" fill="none" stroke="var(--pay)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></path>
+        <path d="${saveLine}" fill="none" stroke="var(--save)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round" stroke-linecap="round"></path>
+        <circle cx="${xAt(0).toFixed(1)}" cy="${yAt(pts[0].debt).toFixed(1)}" r="4" fill="var(--pay)"></circle>
+        <circle cx="${xAt(pts.length - 1).toFixed(1)}" cy="${yAt(pts[pts.length - 1].debt).toFixed(1)}" r="4" fill="var(--pay)"></circle>
+        ${xLabels}
+      </svg>
+    `;
+  }
+
+  function renderChecklist(summaries, sim) {
+    const curMonth = thisMonthISO();
+    const today = todayISO();
+    const active = summaries.filter(d => d.remaining > 0.01);
+    const itemsEl = $("checklistItems");
+    $("checklistSub").textContent = fullMonthLabel(curMonth);
+
+    if (!active.length) {
+      $("checklistChip").textContent = "All clear";
+      $("checklistChip").className = "chip ok";
+      itemsEl.innerHTML = `<p class="muted" style="margin:0">${summaries.length ? "Every debt is paid off!" : "Add a debt to build your monthly checklist."}</p>`;
+      return;
+    }
+
+    let unpaidCount = 0;
+    const focusId = sim.orderedDebts[0]?.id;
+
+    itemsEl.innerHTML = active.map(d => {
+      const paidThisMonth = paidTowardDebt(d.id, curMonth);
+      const targetAmt = d.minPayment > 0 ? Math.min(d.remaining, d.minPayment) : (d.id === focusId ? Math.min(d.remaining, Math.max(0, state.monthlyBudget)) : 0);
+      const dueDone = targetAmt > 0 && paidThisMonth >= targetAmt - 0.01;
+      const days = d.dueDate ? Math.round((utc(d.dueDate) - utc(today)) / 864e5) : null;
+      const urgent = days !== null && days <= 14;
+
+      if (!dueDone && targetAmt > 0) unpaidCount++;
+
+      let statusChip = "";
+      if (dueDone) statusChip = `<span class="chip ok">Paid this month</span>`;
+      else if (days !== null && days < 0) statusChip = `<span class="chip bad">Overdue</span>`;
+      else if (urgent) statusChip = `<span class="chip warn">Due in ${days}d</span>`;
+      else statusChip = `<span class="chip">${targetAmt > 0 ? `Due: ${fmt(targetAmt - paidThisMonth)}` : "Optional"}</span>`;
+
+      const payNowAmt = Math.max(0, Math.round(targetAmt - paidThisMonth));
+      const canQuickPay = !dueDone && payNowAmt > 0;
+
+      return `<div class="debt-item" style="padding:10px 12px">
+        <div class="row">
+          <div>
+            <strong>${escapeHTML(d.name)}</strong>
+            <div class="muted small">Paid ${fullMonthLabel(curMonth)}: ${fmt(paidThisMonth)}${d.dueDate ? ` · Due ${dateLabel(d.dueDate)}` : ""}</div>
+          </div>
+          <div class="row" style="gap:6px">
+            ${statusChip}
+            ${canQuickPay ? `<button type="button" class="btn sm" data-quick-pay="${d.id}" data-amt="${payNowAmt}">Mark paid (${fmt(payNowAmt)})</button>` : ""}
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+
+    $("checklistChip").textContent = unpaidCount > 0 ? `${unpaidCount} due` : "On track";
+    $("checklistChip").className = unpaidCount > 0 ? "chip warn" : "chip ok";
+  }
+
+  function render() {
+    applyTheme();
+    $("currencySel").value = state.currency;
+    $("lockNowBtn").hidden = !state.pin;
+    $("removePinBtn").hidden = !state.pin;
+    $("setPinBtn").textContent = state.pin ? "Change PIN" : "Set PIN";
+    $("pinStatusText").textContent = state.pin
+      ? "4-digit PIN lock is ON. Tap Lock at the top anytime."
+      : "Optional 4-digit PIN to keep your balances private.";
+
+    const freq = FREQ_MAP[state.frequency] || FREQ_MAP.monthly;
+    const summaries = getDebtSummaries();
+    const totalStart = summaries.reduce((s, d) => s + d.start, 0);
+    const totalRemaining = summaries.reduce((s, d) => s + d.remaining, 0);
+    const totalPaidEver = Math.max(0, totalStart - totalRemaining);
+    const totalMin = summaries.filter(d => d.remaining > 0.01).reduce((s, d) => s + d.minPayment, 0);
+    const pct = totalStart > 0 ? Math.min(100, Math.round((totalPaidEver / totalStart) * 100)) : 100;
+
+    $("debtCountTab").textContent = summaries.length;
+    $("totalLeft").textContent = totalRemaining > 0.01 ? fmt(totalRemaining) : (summaries.length ? "All paid off!" : fmt(0));
+    $("progressChip").textContent = summaries.length ? `${pct}% paid` : "Ready to plan";
+    $("overallBar").style.width = `${summaries.length ? pct : 0}%`;
+    $("overallNote").textContent = summaries.length
+      ? `${fmt(totalPaidEver)} of ${fmt(totalStart)} paid across ${summaries.length} ${summaries.length === 1 ? "debt" : "debts"}`
+      : "Go to the Debts tab to add your first debt.";
+
+    const sim = simulatePlan(state.strategy);
+
+    const perFreqBudget = state.monthlyBudget / freq.perMonth;
+    $("kpiBudgetLabel").textContent = `${freq.label} budget`;
+    $("kpiBudget").textContent = fmt(perFreqBudget);
+    $("kpiDate").textContent = totalRemaining <= 0.01
+      ? (summaries.length ? "Cleared" : "—")
+      : sim.debtFreeMonth ? monthLabel(sim.debtFreeMonth) : "Not yet";
+    $("kpiMonths").textContent = totalRemaining <= 0.01
+      ? (summaries.length ? "0 mo" : "—")
+      : sim.months !== null ? `${sim.months} ${sim.months === 1 ? "mo" : "mos"}` : "120+ mos";
+    $("kpiInterest").textContent = totalRemaining <= 0.01 ? fmt(0) : fmt(sim.totalInterest);
+
+    const minNotice = $("minNotice");
+    if (totalRemaining > 0.01 && state.monthlyBudget < totalMin) {
+      minNotice.hidden = false;
+      minNotice.className = "notice";
+      minNotice.textContent = `Your monthly equivalent budget (${fmt(state.monthlyBudget)}) is below your combined minimums (${fmt(totalMin)}). Increase your budget to stay on plan.`;
+    } else if (sim.stalled && totalRemaining > 0.01) {
+      minNotice.hidden = false;
+      minNotice.className = "notice bad";
+      minNotice.textContent = `At ${fmt(state.monthlyBudget)}/month, interest keeps pace with your payment or budget is 0. Increase your budget to pay this off.`;
+    } else {
+      minNotice.hidden = true;
+    }
+
+    // Frequency pills
+    document.querySelectorAll(".freq-pill").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.freq === state.frequency);
+    });
+    $("budgetLabel").textContent = `Total you can pay every ${freq.unit}`;
+    const sliderMaxMonthly = Math.max(10000, Math.ceil(Math.max(totalRemaining, state.monthlyBudget, 1000) / 5000) * 5000);
+    const sliderMaxFreq = Math.max(500, Math.round(sliderMaxMonthly / freq.perMonth));
+    $("budgetRange").max = String(sliderMaxFreq);
+    $("budgetRange").step = String(sliderMaxFreq >= 50000 ? 500 : sliderMaxFreq >= 5000 ? 100 : 10);
+    if (document.activeElement !== $("budgetInput")) $("budgetInput").value = Math.round(perFreqBudget * 100) / 100;
+    if (document.activeElement !== $("budgetRange")) $("budgetRange").value = Math.min(sliderMaxFreq, Math.round(perFreqBudget));
+    $("minHint").textContent = totalMin > 0 ? `Min: ${fmt(totalMin)}/mo` : "No minimums set";
+    $("freqEquivNote").textContent = state.frequency === "monthly"
+      ? ""
+      : `Equals about ${fmt(state.monthlyBudget)} per month in your payoff schedule.`;
+
+    if (document.activeElement !== $("planStartInput")) $("planStartInput").value = state.startMonth;
+    if (document.activeElement !== $("extraOnceInput")) $("extraOnceInput").value = state.lumpSum || "";
+
+    // What-if simulator
+    const extra = Math.max(0, Number(state.whatIfExtra) || 0);
+    const whatIfMax = Math.max(10000, Math.round(Math.max(totalRemaining / 2, state.monthlyBudget, 5000) / 1000) * 1000);
+    $("whatIfRange").max = String(whatIfMax);
+    $("whatIfRange").value = String(Math.min(whatIfMax, extra));
+    $("whatIfExtraLabel").textContent = `+${fmt(extra)}/mo`;
+    const wiSim = simulatePlan(state.strategy, state.monthlyBudget + extra);
+    $("whatIfDate").textContent = totalRemaining <= 0.01 ? "Cleared" : (wiSim.debtFreeMonth ? monthLabel(wiSim.debtFreeMonth) : "120+ mos");
+    const savedMos = (sim.months !== null && wiSim.months !== null) ? Math.max(0, sim.months - wiSim.months) : 0;
+    const savedInt = Math.max(0, sim.totalInterest - wiSim.totalInterest);
+    $("whatIfSavedTime").textContent = `${savedMos} ${savedMos === 1 ? "mo" : "mos"}`;
+    $("whatIfSavedInt").textContent = fmt(savedInt);
+
+    // Budget helper inputs
+    const bh = state.budgetHelper;
+    if (document.activeElement !== $("incMonthly")) $("incMonthly").value = bh.income || "";
+    if (document.activeElement !== $("billRent")) $("billRent").value = bh.rent || "";
+    if (document.activeElement !== $("billFood")) $("billFood").value = bh.food || "";
+    if (document.activeElement !== $("billTransport")) $("billTransport").value = bh.transport || "";
+    if (document.activeElement !== $("billUtils")) $("billUtils").value = bh.utils || "";
+    if (document.activeElement !== $("billOther")) $("billOther").value = bh.other || "";
+    const leftover = budgetHelperLeftover();
+    $("incLeftover").textContent = fmt(leftover);
+    $("incLeftover").style.color = leftover < 0 ? "var(--bad)" : "var(--pay)";
+    $("applyAllLeftBtn").disabled = leftover <= 0;
+    $("applySplitBtn").disabled = leftover <= 0;
+
+    // Strategy buttons & comparison
+    document.querySelectorAll(".strat").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.strat === state.strategy);
+    });
+    const stratList = [
+      { key: "due", label: "Due Date First" },
+      { key: "snowball", label: "Snowball" },
+      { key: "avalanche", label: "Avalanche" },
+      { key: "custom", label: "Custom Order" }
+    ];
+    $("compareBody").innerHTML = stratList.map(s => {
+      const r = simulatePlan(s.key);
+      const isCur = s.key === state.strategy;
+      const dateText = totalRemaining <= 0.01 ? "Cleared" : (r.debtFreeMonth ? monthLabel(r.debtFreeMonth) : "120+ mos");
+      const mText = totalRemaining <= 0.01 ? "0" : (r.months !== null ? `${r.months} mo` : "120+");
+      return `<tr style="${isCur ? "background:var(--pay-soft);font-weight:600" : ""}">
+        <td>${s.label}${isCur ? " ✓" : ""}</td>
+        <td class="num">${dateText}</td>
+        <td class="num">${mText}</td>
+        <td class="num">${fmt(r.totalInterest)}</td>
+      </tr>`;
+    }).join("");
+
+    $("chartTag").textContent = stratList.find(s => s.key === state.strategy)?.label || "Plan";
+    renderChart(sim);
+    renderChecklist(summaries, sim);
+
+    // Milestones
+    const msBox = $("milestones");
+    if (!sim.orderedDebts.length) {
+      msBox.innerHTML = `<p class="muted" style="margin:0">${summaries.length ? "Every debt is already cleared!" : "Add debts to generate payoff milestones."}</p>`;
+    } else {
+      msBox.innerHTML = sim.orderedDebts.map((d, idx) => {
+        const badge = d.clearedMonth
+          ? `<span class="chip ok">Clears ${fullMonthLabel(d.clearedMonth)}</span>`
+          : `<span class="chip warn">Unfinished in 10 yrs</span>`;
+        let dueNote = "";
+        if (d.dueDate) {
+          const days = Math.round((utc(d.dueDate) - utc(todayISO())) / 864e5);
+          if (days < 0) dueNote = ` · Overdue since ${dateLabel(d.dueDate)}`;
+          else {
+            const weekly = Math.ceil(d.balance / Math.max(1, days / 7) / 10) * 10;
+            dueNote = ` · Due ${dateLabel(d.dueDate)} (${days}d left, ~${fmt(weekly)}/wk)`;
+          }
+        }
+        return `<div class="debt-item" style="padding:11px 12px">
+          <div class="row">
+            <strong>${idx + 1}. ${escapeHTML(d.name)}</strong>
+            ${badge}
+          </div>
+          <p class="muted small" style="margin:0">Interest est.: ${fmt(d.interestPaid)}${dueNote}</p>
+        </div>`;
+      }).join("");
+    }
+
+    // Savings
+    if (document.activeElement !== $("saveNowInput")) $("saveNowInput").value = state.savings.saveWhileDebt;
+    if (document.activeElement !== $("saveAfterInput")) $("saveAfterInput").value = state.savings.saveAfterDebt;
+    if (document.activeElement !== $("saveGoalInput")) $("saveGoalInput").value = state.savings.goal;
+    if (document.activeElement !== $("currentSavingsInput")) $("currentSavingsInput").value = state.savings.baseBalance;
+
+    const curSave = currentSavings();
+    const goal = Math.max(0, Number(state.savings.goal) || 0);
+    $("saveGoalBar").style.width = `${goal > 0 ? Math.min(100, Math.round((curSave / goal) * 100)) : 0}%`;
+    const saveChip = $("saveGoalChip");
+    if (goal > 0 && sim.goalMonth) {
+      saveChip.hidden = false;
+      saveChip.textContent = curSave >= goal ? "Goal reached!" : `Goal: ${monthLabel(sim.goalMonth)}`;
+    } else {
+      saveChip.hidden = true;
+    }
+    $("saveProjectionNote").textContent = goal > 0
+      ? (curSave >= goal
+        ? `You've saved ${fmt(curSave)}, reaching your ${fmt(goal)} goal.`
+        : `Currently ${fmt(curSave)} of ${fmt(goal)}. ${sim.goalMonth ? `On plan you reach it in ${fullMonthLabel(sim.goalMonth)}.` : "Increase monthly savings to hit your goal within 10 years."}`)
+      : `Currently ${fmt(curSave)} saved. Set a goal above to project your target month.`;
+
+    // Schedule table
+    $("scheduleBody").innerHTML = sim.schedule.length
+      ? sim.schedule.map(row => `<tr>
+          <td>${monthLabel(row.month)}</td>
+          <td>${escapeHTML(row.focus)}</td>
+          <td class="num">${fmt(row.paid)}</td>
+          <td class="num">${fmt(row.interest)}</td>
+          <td class="num">${fmt(row.endingBalance)}</td>
+        </tr>`).join("")
+      : `<tr><td colspan="5" class="muted" style="text-align:center">No active monthly payments scheduled yet.</td></tr>`;
+
+    renderDebtsList(summaries);
+    renderPaymentsTab(summaries);
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      const active = btn.dataset.tab === activeTab;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    $("view-plan").hidden = activeTab !== "plan";
+    $("view-debts").hidden = activeTab !== "debts";
+    $("view-payments").hidden = activeTab !== "payments";
+    if (window.AndroidBridge?.syncReminders) {
+      try {
+        const reminders = summaries
+          .filter(d => d.remaining > 0.01 && d.dueDate)
+          .map(d => ({ name: d.name, dueDate: d.dueDate, amount: fmt(d.remaining) }));
+        window.AndroidBridge.syncReminders(JSON.stringify(reminders));
+      } catch (e) {}
+    }
+  }
+
+  function renderDebtsList(summaries) {
+    const list = $("debtList");
+    $("noDebtsBox").hidden = summaries.length > 0;
+    if (!summaries.length) {
+      list.innerHTML = "";
+      return;
+    }
+    const today = todayISO();
+    list.innerHTML = summaries.map((d, idx) => {
+      const pct = d.start > 0 ? Math.min(100, Math.round((d.paid / d.start) * 100)) : 100;
+      let dueChip = "";
+      if (d.dueDate && d.remaining > 0.01) {
+        const days = Math.round((utc(d.dueDate) - utc(today)) / 864e5);
+        dueChip = days < 0
+          ? `<span class="chip bad">Overdue (${dateLabel(d.dueDate)})</span>`
+          : `<span class="chip warn">Due ${dateLabel(d.dueDate)} · ${days}d left</span>`;
+      } else if (d.remaining <= 0.01) {
+        dueChip = `<span class="chip ok">Cleared</span>`;
+      }
+
+      const hasRef = Boolean(d.creditor || d.payRef);
+      const refHtml = hasRef
+        ? `<div class="creditor-box">
+            <span>${d.creditor ? `<strong>${escapeHTML(d.creditor)}</strong>` : ""}${d.creditor && d.payRef ? " · " : ""}${d.payRef ? escapeHTML(d.payRef) : ""}</span>
+            ${d.payRef ? `<button type="button" class="btn secondary sm" data-copy-ref="${escapeHTML(d.payRef)}">Copy ref</button>` : ""}
+          </div>`
+        : "";
+
+      const isConfirmDel = confirmDeleteDebtId === d.id;
+      return `<div class="debt-item ${d.remaining <= 0.01 ? "cleared" : ""}">
+        <div class="row">
+          <div>
+            <strong>${escapeHTML(d.name)}</strong>
+            <div class="muted small">${fmt(d.paid)} paid of ${fmt(d.start)}</div>
+          </div>
+          <div style="text-align:right">
+            <strong style="font-size:17px">${fmt(d.remaining)}</strong>
+            <div class="muted small">${pct}% done</div>
+          </div>
+        </div>
+        <div class="bar" style="margin-top:2px"><i style="width:${pct}%"></i></div>
+        <div class="debt-meta">
+          <span class="chip">${d.apr}% APR</span>
+          <span class="chip">Min: ${d.minPayment > 0 ? fmt(d.minPayment) : "None"}</span>
+          ${dueChip}
+        </div>
+        ${refHtml}
+        <div class="debt-actions">
+          <button type="button" class="btn secondary sm" data-action="edit" data-id="${d.id}">Edit</button>
+          <button type="button" class="btn secondary sm" data-action="up" data-id="${d.id}" ${idx === 0 ? "disabled" : ""} aria-label="Move ${escapeHTML(d.name)} up">↑</button>
+          <button type="button" class="btn secondary sm" data-action="down" data-id="${d.id}" ${idx === summaries.length - 1 ? "disabled" : ""} aria-label="Move ${escapeHTML(d.name)} down">↓</button>
+          <button type="button" class="btn ${isConfirmDel ? "danger" : "secondary"} sm" data-action="delete" data-id="${d.id}">${isConfirmDel ? "Tap to confirm delete" : "Remove"}</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderPaymentsTab(summaries) {
+    const sel = $("payTarget");
+    const prev = sel.value;
+    const opts = [
+      ...summaries.map(d => `<option value="${d.id}">${escapeHTML(d.name)} (${fmt(d.remaining)} left)</option>`),
+      `<option value="__save_in__">Into savings</option>`,
+      `<option value="__save_out__">Out of savings</option>`
+    ];
+    sel.innerHTML = opts.join("");
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    if (!$("payDate").value) $("payDate").value = todayISO();
+
+    const curMonth = thisMonthISO();
+    const paidThisMonth = state.payments
+      .filter(p => p.target !== "__save_in__" && p.target !== "__save_out__" && String(p.date).startsWith(curMonth))
+      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    $("thisMonthPaid").textContent = `${fullMonthLabel(curMonth)}: ${fmt(paidThisMonth)}`;
+
+    const nameMap = { __save_in__: "Into savings", __save_out__: "Out of savings" };
+    for (const d of summaries) nameMap[d.id] = d.name;
+
+    const sorted = [...state.payments].sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.at || 0) - (a.at || 0));
+    $("historyEmpty").hidden = sorted.length > 0;
+    $("historyList").innerHTML = sorted.map(p => {
+      const label = nameMap[p.target] || "Removed debt";
+      const isConfirm = confirmDeletePayId === p.id;
+      return `<li>
+        <div>
+          <strong>${fmt(p.amount)}</strong>
+          <div class="muted small">${escapeHTML(label)} · ${dateLabel(p.date)}${p.note ? " · " + escapeHTML(p.note) : ""}</div>
+        </div>
+        <button type="button" class="btn ${isConfirm ? "danger" : "secondary"} sm" data-pay-del="${p.id}">${isConfirm ? "Confirm" : "Remove"}</button>
+      </li>`;
+    }).join("");
+  }
+
+  function escapeHTML(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function csvEscape(v) {
+    const s = String(v ?? "");
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  function openExport(title, desc, content, filename, mime) {
+    exportMeta = { filename, mime };
+    $("exportModalTitle").textContent = title;
+    $("exportModalDesc").textContent = desc;
+    $("exportText").value = content;
+    $("exportModal").hidden = false;
+  }
+
+  function exportCSV() {
+    const nameMap = { __save_in__: "Into savings", __save_out__: "Out of savings" };
+    for (const d of state.debts) nameMap[d.id] = d.name;
+    const rows = [["Date", "Category", "Amount", "Currency", "Note"]];
+    const sorted = [...state.payments].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    for (const p of sorted) {
+      rows.push([p.date, nameMap[p.target] || "Removed debt", p.amount, state.currency, p.note || ""]);
+    }
+    const csv = rows.map(r => r.map(csvEscape).join(",")).join("\n");
+    openExport("Export payment history (CSV)", "Download this spreadsheet-ready CSV or copy it below.", csv, `debt-payments-${todayISO()}.csv`, "text/csv");
+  }
+
+  // Event listeners
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => { activeTab = btn.dataset.tab; render(); });
+  });
+
+  $("currencySel").addEventListener("change", e => { state.currency = e.target.value; saveState(); render(); });
+  $("themeBtn").addEventListener("click", () => {
+    state.theme = state.theme === "auto" ? "dark" : state.theme === "dark" ? "light" : "auto";
+    saveState();
+    applyTheme();
+  });
+
+  document.querySelectorAll(".freq-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.frequency = btn.dataset.freq;
+      saveState();
+      render();
+    });
+  });
+
+  $("budgetInput").addEventListener("input", e => {
+    const freq = FREQ_MAP[state.frequency] || FREQ_MAP.monthly;
+    const val = Math.max(0, Number(e.target.value) || 0);
+    state.monthlyBudget = Math.round(val * freq.perMonth);
+    saveState();
+    render();
+  });
+  $("budgetRange").addEventListener("input", e => {
+    const freq = FREQ_MAP[state.frequency] || FREQ_MAP.monthly;
+    const val = Math.max(0, Number(e.target.value) || 0);
+    state.monthlyBudget = Math.round(val * freq.perMonth);
+    $("budgetInput").value = val;
+    saveState();
+    render();
+  });
+
+  $("whatIfRange").addEventListener("input", e => {
+    state.whatIfExtra = Math.max(0, Number(e.target.value) || 0);
+    saveState();
+    render();
+  });
+
+  // Income & Budget helper listeners
+  const bhMap = {
+    incMonthly: "income",
+    billRent: "rent",
+    billFood: "food",
+    billTransport: "transport",
+    billUtils: "utils",
+    billOther: "other"
+  };
+  Object.entries(bhMap).forEach(([elId, key]) => {
+    $(elId).addEventListener("input", e => {
+      state.budgetHelper[key] = Math.max(0, Number(e.target.value) || 0);
+      saveState();
+      render();
+    });
+  });
+  $("applyAllLeftBtn").addEventListener("click", () => {
+    const left = Math.max(0, Math.round(budgetHelperLeftover()));
+    if (left <= 0) return;
+    state.monthlyBudget = left;
+    saveState();
+    showToast(`Set debt budget to ${fmt(left)}/month.`);
+    render();
+  });
+  $("applySplitBtn").addEventListener("click", () => {
+    const left = Math.max(0, budgetHelperLeftover());
+    if (left <= 0) return;
+    state.monthlyBudget = Math.round(left * 0.9);
+    state.savings.saveWhileDebt = Math.round(left * 0.1);
+    saveState();
+    showToast(`Split: ${fmt(state.monthlyBudget)} debt / ${fmt(state.savings.saveWhileDebt)} savings.`);
+    render();
+  });
+
+  // One-tap Mark paid from checklist
+  $("checklistItems").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-quick-pay]");
+    if (!btn) return;
+    const id = btn.dataset.quickPay;
+    const amt = Math.max(0, Number(btn.dataset.amt) || 0);
+    const debt = state.debts.find(d => d.id === id);
+    if (!debt || !(amt > 0)) return;
+    state.payments.push({ id: makeId(), target: id, amount: amt, date: todayISO(), note: "Quick checklist payment", at: Date.now() });
+    saveState();
+    showToast(`Marked ${debt.name} paid (${fmt(amt)}).`);
+    render();
+  });
+
+  document.querySelectorAll(".strat").forEach(btn => {
+    btn.addEventListener("click", () => { state.strategy = btn.dataset.strat; saveState(); render(); });
+  });
+  $("planStartInput").addEventListener("change", e => {
+    if (e.target.value) { state.startMonth = e.target.value; saveState(); render(); }
+  });
+  $("extraOnceInput").addEventListener("input", e => {
+    state.lumpSum = Math.max(0, Number(e.target.value) || 0); saveState(); render();
+  });
+
+  $("saveNowInput").addEventListener("input", e => { state.savings.saveWhileDebt = Math.max(0, Number(e.target.value) || 0); saveState(); render(); });
+  $("saveAfterInput").addEventListener("input", e => { state.savings.saveAfterDebt = Math.max(0, Number(e.target.value) || 0); saveState(); render(); });
+  $("saveGoalInput").addEventListener("input", e => { state.savings.goal = Math.max(0, Number(e.target.value) || 0); saveState(); render(); });
+  $("currentSavingsInput").addEventListener("input", e => { state.savings.baseBalance = Math.max(0, Number(e.target.value) || 0); saveState(); render(); });
+
+  $("printBtn").addEventListener("click", () => { if (window.AndroidBridge?.printPage) window.AndroidBridge.printPage(); else window.print(); });
+
+  // Debt modal
+  function openDebtModal(debt = null) {
+    $("debtFormErr").hidden = true;
+    if (debt) {
+      $("debtModalTitle").textContent = "Edit debt";
+      $("editDebtId").value = debt.id;
+      $("dName").value = debt.name;
+      $("dBalance").value = debt.startBalance;
+      $("dRate").value = debt.apr || "";
+      $("dMin").value = debt.minPayment || "";
+      $("dDue").value = debt.dueDate || "";
+      $("dCreditor").value = debt.creditor || "";
+      $("dRef").value = debt.payRef || "";
+    } else {
+      $("debtModalTitle").textContent = "Add a debt";
+      $("editDebtId").value = "";
+      $("dName").value = "";
+      $("dBalance").value = "";
+      $("dRate").value = "";
+      $("dMin").value = "";
+      $("dDue").value = "";
+      $("dCreditor").value = "";
+      $("dRef").value = "";
+    }
+    $("debtModal").hidden = false;
+    $("dName").focus();
+  }
+  function closeDebtModal() { $("debtModal").hidden = true; }
+
+  $("openAddDebtBtn").addEventListener("click", () => openDebtModal());
+  $("closeDebtModal").addEventListener("click", closeDebtModal);
+  $("cancelDebtBtn").addEventListener("click", closeDebtModal);
+  $("debtModal").addEventListener("click", e => { if (e.target === $("debtModal")) closeDebtModal(); });
+
+  $("debtForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const err = $("debtFormErr");
+    const name = $("dName").value.trim();
+    const startBalance = Number($("dBalance").value);
+    const apr = Math.max(0, Number($("dRate").value) || 0);
+    const minPayment = Math.max(0, Number($("dMin").value) || 0);
+    const dueDate = $("dDue").value || "";
+    const creditor = $("dCreditor").value.trim();
+    const payRef = $("dRef").value.trim();
+
+    if (!name) { err.textContent = "Enter a name for this debt."; err.hidden = false; return; }
+    if (!(startBalance > 0)) { err.textContent = "Enter a starting balance above 0."; err.hidden = false; return; }
+
+    const editId = $("editDebtId").value;
+    if (editId) {
+      const idx = state.debts.findIndex(d => d.id === editId);
+      if (idx >= 0) state.debts[idx] = { ...state.debts[idx], name, startBalance, apr, minPayment, dueDate, creditor, payRef };
+      showToast(`Updated "${name}".`);
+    } else {
+      state.debts.push({ id: makeId(), name, startBalance, apr, minPayment, dueDate, creditor, payRef });
+      showToast(`Added "${name}".`);
+    }
+    saveState();
+    closeDebtModal();
+    render();
+  });
+
+  $("debtList").addEventListener("click", e => {
+    const copyBtn = e.target.closest("button[data-copy-ref]");
+    if (copyBtn) {
+      copyText(copyBtn.dataset.copyRef, "Payment reference copied.");
+      return;
+    }
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const id = btn.dataset.id;
+    const idx = state.debts.findIndex(d => d.id === id);
+    if (idx < 0) return;
+
+    if (action === "edit") {
+      openDebtModal(state.debts[idx]);
+    } else if (action === "up" && idx > 0) {
+      [state.debts[idx - 1], state.debts[idx]] = [state.debts[idx], state.debts[idx - 1]];
+      state.strategy = "custom"; saveState(); render();
+    } else if (action === "down" && idx < state.debts.length - 1) {
+      [state.debts[idx + 1], state.debts[idx]] = [state.debts[idx], state.debts[idx + 1]];
+      state.strategy = "custom"; saveState(); render();
+    } else if (action === "delete") {
+      clearTimeout(confirmTimers.debt);
+      if (confirmDeleteDebtId !== id) {
+        confirmDeleteDebtId = id;
+        confirmTimers.debt = setTimeout(() => { confirmDeleteDebtId = null; render(); }, 4000);
+        render();
+      } else {
+        const removed = state.debts[idx].name;
+        state.debts.splice(idx, 1);
+        state.payments = state.payments.filter(p => p.target !== id);
+        confirmDeleteDebtId = null;
+        saveState();
+        showToast(`Removed "${removed}".`);
+        render();
+      }
+    }
+  });
+
+  // Payments form
+  $("paymentForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const status = $("payStatus");
+    const target = $("payTarget").value;
+    const amount = Number($("payAmount").value);
+    const date = $("payDate").value || todayISO();
+    const note = $("payNote").value.trim();
+
+    if (!(amount > 0)) { status.textContent = "Enter an amount above 0."; return; }
+    if (target === "__save_out__" && amount > currentSavings()) {
+      status.textContent = `You only have ${fmt(currentSavings())} saved.`; return;
+    }
+    const debt = state.debts.find(d => d.id === target);
+    if (debt) {
+      const rem = Math.max(0, (Number(debt.startBalance) || 0) - paidTowardDebt(debt.id));
+      if (amount > rem + 0.01) {
+        status.textContent = `Only ${fmt(rem)} left on ${debt.name}. Check the amount.`; return;
+      }
+    }
+
+    state.payments.push({ id: makeId(), target, amount, date, note, at: Date.now() });
+    saveState();
+    $("payAmount").value = "";
+    $("payNote").value = "";
+    status.textContent = `Saved ${fmt(amount)}.`;
+    showToast(`Recorded ${fmt(amount)}.`);
+    render();
+  });
+
+  $("historyList").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-pay-del]");
+    if (!btn) return;
+    const id = btn.dataset.payDel;
+    clearTimeout(confirmTimers.pay);
+    if (confirmDeletePayId !== id) {
+      confirmDeletePayId = id;
+      confirmTimers.pay = setTimeout(() => { confirmDeletePayId = null; render(); }, 4000);
+      render();
+    } else {
+      state.payments = state.payments.filter(p => p.id !== id);
+      confirmDeletePayId = null;
+      saveState();
+      showToast("Entry removed.");
+      render();
+    }
+  });
+
+  // Backup / Export / Import / Reset
+  $("exportBtn").addEventListener("click", () => {
+    openExport("Export backup (JSON)", "Download your full backup file or copy the JSON text below.", JSON.stringify(state, null, 2), `debt-planner-backup-${todayISO()}.json`, "application/json");
+  });
+  $("exportCsvBtn").addEventListener("click", exportCSV);
+  $("exportCsvBtn2").addEventListener("click", exportCSV);
+  $("closeExportModal").addEventListener("click", () => { $("exportModal").hidden = true; });
+  $("exportModal").addEventListener("click", e => { if (e.target === $("exportModal")) $("exportModal").hidden = true; });
+  $("copyExportBtn").addEventListener("click", () => copyText($("exportText").value, "Copied to clipboard."));
+  $("downloadExportBtn").addEventListener("click", () => {
+    const content = $("exportText").value;
+    if (window.AndroidBridge?.shareFile) {
+      try {
+        window.AndroidBridge.shareFile(exportMeta.filename, exportMeta.mime, content);
+        return;
+      } catch (e) {
+        showToast("Use Copy text to save your backup.");
+        return;
+      }
+    }
+    try {
+      const blob = new Blob([content], { type: exportMeta.mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = exportMeta.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      showToast("Use Copy text to save your backup.");
+    }
+  });
+
+  $("importBtn").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed || !Array.isArray(parsed.debts)) throw new Error("Invalid format");
+        state = {
+          ...defaultState(),
+          ...parsed,
+          budgetHelper: { ...defaultState().budgetHelper, ...(parsed.budgetHelper || {}) },
+          savings: { ...defaultState().savings, ...(parsed.savings || {}) },
+          debts: parsed.debts.map(d => ({ creditor: "", payRef: "", ...d })),
+          payments: Array.isArray(parsed.payments) ? parsed.payments : []
+        };
+        saveState();
+        render();
+        showToast("Backup imported.");
+      } catch (err) {
+        showToast("Couldn't read that backup file.");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  $("loadSampleBtn").addEventListener("click", () => {
+    state = {
+      ...defaultState(),
+      currency: state.currency,
+      theme: state.theme,
+      pin: state.pin,
+      monthlyBudget: 8500,
+      strategy: "avalanche",
+      budgetHelper: { income: 35000, rent: 8000, food: 7000, transport: 4000, utils: 2500, other: 2000 },
+      debts: [
+        { id: "sample-rent", name: "Rent arrears", startBalance: 17000, apr: 0, minPayment: 2000, dueDate: "2027-02-28", creditor: "Landlord", payRef: "M-Pesa Paybill · Acc HSE 4B" },
+        { id: "sample-loan", name: "Mobile loan", startBalance: 8400, apr: 18, minPayment: 1200, dueDate: "", creditor: "Mobile lender", payRef: "App auto-debit" },
+        { id: "sample-sacco", name: "Sacco loan", startBalance: 24000, apr: 12, minPayment: 2500, dueDate: "", creditor: "Local Sacco", payRef: "Paybill 400200 · Member #1042" }
+      ],
+      payments: []
+    };
+    saveState();
+    render();
+    showToast("Loaded example debts & plan.");
+  });
+
+  $("resetBtn").addEventListener("click", () => {
+    clearTimeout(confirmTimers.reset);
+    if (!confirmReset) {
+      confirmReset = true;
+      $("resetBtn").textContent = "Tap again to clear all";
+      confirmTimers.reset = setTimeout(() => { confirmReset = false; $("resetBtn").textContent = "Start blank"; }, 4000);
+    } else {
+      confirmReset = false;
+      $("resetBtn").textContent = "Start blank";
+      state = {
+        ...defaultState(),
+        currency: state.currency,
+        theme: state.theme,
+        pin: state.pin,
+        monthlyBudget: 0,
+        lumpSum: 0,
+        whatIfExtra: 0,
+        budgetHelper: { income: 0, rent: 0, food: 0, transport: 0, utils: 0, other: 0 },
+        debts: [],
+        payments: [],
+        savings: { baseBalance: 0, saveWhileDebt: 0, saveAfterDebt: 0, goal: 0 }
+      };
+      saveState();
+      render();
+      showToast("Cleared. Add your own debts to begin.");
+    }
+  });
+
+  if (state.pin) showPinScreen();
+  render();
+})();
+</script>
+</body>
+</html>
